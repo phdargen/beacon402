@@ -4,7 +4,7 @@ import { paymentMiddleware, Resource } from "x402-next";
 
 const facilitatorUrl = process.env.NEXT_PUBLIC_FACILITATOR_URL as Resource;
 const payTo = process.env.RESOURCE_WALLET_ADDRESS as Address;
-const price = process.env.PRICE_USDC as string;
+const price = process.env.NEXT_PUBLIC_PRICE_USDC as string;
 
 // The CDP API key ID and secret are required to use the mainnet facilitator
 if (!payTo || !process.env.CDP_API_KEY_ID || !process.env.CDP_API_KEY_SECRET) {
@@ -12,18 +12,19 @@ if (!payTo || !process.env.CDP_API_KEY_ID || !process.env.CDP_API_KEY_SECRET) {
   process.exit(1);
 }
 
-export const middleware = paymentMiddleware(
-  payTo,
-  {
-    "/api/transmit": {
-      price: "$" + price,
-      network: "base",
-      config: {
-        discoverable: true,
-        description:
-          "Beacon402 - Create a Zora content coin with custom name, symbol, and description. Payment enables coin deployment on Base network with ETH liquidity pool.",
+// Only apply payment middleware if not in testing mode
+const paymentConfig = process.env.DISABLE_X402 === "true" 
+  ? {} 
+  : {
+      "/api/transmit": {
+        price: "$" + price,
+        network: "base" as const,
+        config: {
+          discoverable: true,
+          description:
+            "Beacon402 - Create a Zora content coin with custom name, symbol, and description. Payment enables coin deployment on Base network with ETH liquidity pool.",
         inputSchema: {
-          bodyType: "json",
+          bodyType: "json" as const,
           bodyFields: {
             name: {
               type: "string",
@@ -102,12 +103,17 @@ export const middleware = paymentMiddleware(
         },
       },
     },
-  },
+  };
+
+export const middleware = paymentMiddleware(
+  payTo,
+  paymentConfig,
   process.env.NEXT_PUBLIC_FACILITATOR_URL !== "" ? { url: facilitatorUrl } : facilitator,
 );
 
 // Configure which paths the middleware should run on
 export const config = {
-  matcher: ["/api/transmit/:path*"],
+  matcher: ["/api/"],
+  //matcher: ["/api/transmit/:path*"],
   runtime: "nodejs",
 };

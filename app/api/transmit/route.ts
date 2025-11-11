@@ -44,7 +44,15 @@ export async function POST(request: NextRequest) {
     console.log("=== Transmit API called ===");
 
     // Extract buyer address from x402 payment header
-    const buyerAddress = extractBuyerAddress(request);
+    let buyerAddress = extractBuyerAddress(request);
+
+    // For testing: allow bypassing payment if DISABLE_X402 env var is set
+    const testingMode = process.env.DISABLE_X402 === "true";
+    
+    if (testingMode && (!buyerAddress || buyerAddress === "anonymous")) {
+      console.log("⚠️  Testing mode enabled - bypassing payment requirement");
+      buyerAddress = "0x0000000000000000000000000000000000000000"; // Test address
+    }
 
     if (!buyerAddress || buyerAddress === "anonymous") {
       return NextResponse.json(
